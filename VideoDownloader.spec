@@ -3,7 +3,7 @@
 # Build with:  pyinstaller VideoDownloader.spec --noconfirm
 # or just run build.bat, which sets up the venv first.
 
-from PyInstaller.utils.hooks import collect_all
+from PyInstaller.utils.hooks import collect_all, collect_submodules
 
 # yt-dlp resolves its extractors lazily, so PyInstaller's static analysis
 # misses most of them. Collect the whole package explicitly.
@@ -12,11 +12,14 @@ ytdlp_datas, ytdlp_binaries, ytdlp_hiddenimports = collect_all("yt_dlp")
 block_cipher = None
 
 a = Analysis(
-    ["src/video_downloader/__main__.py"],
+    # launcher.py, not the package's __main__.py: PyInstaller runs the entry
+    # script as top-level __main__, where relative imports have no parent
+    # package to resolve against.
+    ["launcher.py"],
     pathex=["src"],
     binaries=ytdlp_binaries,
     datas=ytdlp_datas,
-    hiddenimports=ytdlp_hiddenimports,
+    hiddenimports=ytdlp_hiddenimports + collect_submodules("video_downloader"),
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

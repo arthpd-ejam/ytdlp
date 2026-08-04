@@ -102,7 +102,7 @@ folder. A few things came out of that in the rewrite:
 ## Development
 
 ```
-python -m unittest discover -s tests     # 61 unit tests
+python -m unittest discover -s tests     # 67 unit tests
 xvfb-run -a python tests/smoke_gui.py    # headless GUI construction test
 ```
 
@@ -110,6 +110,7 @@ Layout:
 
 | Path | Purpose |
 | --- | --- |
+| `launcher.py` | PyInstaller entry point (see note below) |
 | `src/video_downloader/config.py` | Destinations, validation, JSON persistence |
 | `src/video_downloader/downloader.py` | Format selection, threaded yt-dlp worker |
 | `src/video_downloader/ffmpeg_tools.py` | Finding and fetching ffmpeg |
@@ -120,6 +121,15 @@ Layout:
 
 Downloads run on a worker thread and report back through a queue that the Tk
 main loop drains, since Tk widgets can only be touched from the main thread.
+
+`launcher.py` exists because PyInstaller executes the entry script as the
+top-level `__main__` module rather than as a member of its package, so relative
+imports in it fail with *"attempted relative import with no known parent
+package"* — at .exe startup, not at build time. The launcher imports the
+package absolutely and hands off. Build via `VideoDownloader.spec` (as
+`build.bat` does); pointing PyInstaller straight at
+`src/video_downloader/__main__.py` reintroduces the crash.
+`tests/test_packaging.py` guards this.
 
 ## Troubleshooting
 
